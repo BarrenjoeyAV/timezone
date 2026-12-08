@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Time zone calculator</title>
+<title>B* Time Zone Tool</title>
 <meta name="claude:search" content="A dark, glassy world clock and time zone planner. Add cities, then slide a highlighted hour along a 24-hour timeline to compare local times, with day, dusk and night colours and a live current-time marker. Similar to a meeting planner or world clock converter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -309,7 +309,9 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
   margin-left: -0.0625rem; border: 0.0625rem solid var(--line); background: var(--ctl-bg); font-weight: 800; font-size: 1.0625rem; white-space: nowrap;
 }
 @media (max-width: 720px){ .daylbl{ flex: none; min-width: 7.5rem; } }
-.legend-br{ justify-content: flex-end; margin-top: 1.25rem; font-size: 1rem; }
+.bottombar{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.875rem 1.25rem; margin-top: 1.25rem; }
+.bottombar .ctl{ height: 2.625rem; }
+.legend-br{ justify-content: flex-end; margin: 0; font-size: 1rem; }
 .legend-br i{ width: 1.125rem; height: 1.125rem; border: 0.0625rem solid rgba(255,255,255,.28); }
 @media (max-width: 720px){ .legend-br{ justify-content: flex-start; } }
 </style>
@@ -347,10 +349,16 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
     </div>
   </div>
 
-  <div class="legend legend-br" aria-label="Colour key">
+  <div class="bottombar">
+    <div class="group" role="group" aria-label="Clock format">
+      <button class="ctl" id="f12" type="button" aria-pressed="true">12-hour</button>
+      <button class="ctl" id="f24" type="button" aria-pressed="false">24-hour</button>
+    </div>
+    <div class="legend legend-br" aria-label="Colour key">
     <span><i style="background:linear-gradient(180deg,#62bde6,var(--day))"></i>Day</span>
     <span><i style="background:var(--night)"></i>Night</span>
     <span><i style="background:linear-gradient(180deg,#ffc9a4,#f6b48a)"></i>Weekend</span>
+  </div>
   </div>
 </div>
 
@@ -497,11 +505,12 @@ function load(){
   });
   if(!cities.length){ cities = CITY_ORDER.map(byId).filter(Boolean); }
   homeId = (saved && cities.some(function(c){ return c.id === saved.home; })) ? saved.home : cities[0].id;
+  h12 = saved && typeof saved.h12 === 'boolean' ? saved.h12 : true;
 }
 function save(){
   try{
     localStorage.setItem(STORE_KEY, JSON.stringify({
-      ids: cities.map(function(c){ return c.id; }), home: homeId, base: CITY_ORDER, v: 3
+      ids: cities.map(function(c){ return c.id; }), home: homeId, h12: h12, base: CITY_ORDER, v: 3
     }));
   }catch(e){}
 }
@@ -613,6 +622,8 @@ function render(){
   if(dragging){ return; }
   var h = home(), s = start(), i = idxOf();
   dateEl.value = String(viewYMD[0]).padStart(4, '0') + '-' + pad(viewYMD[1]) + '-' + pad(viewYMD[2]);
+  $('#f12').setAttribute('aria-pressed', String(h12));
+  $('#f24').setAttribute('aria-pressed', String(!h12));
   $('#dayName').textContent = DAYS[new Date(Date.UTC(viewYMD[0], viewYMD[1] - 1, viewYMD[2])).getUTCDay()];
   rowsEl.innerHTML = cities.map(function(c, n){ return rowHTML(c, h, s, n); }).join('');
   animate = false;
@@ -670,6 +681,8 @@ layer.addEventListener('keydown', function(e){
   else if(k === 'PageDown'){ e.preventDefault(); live = false; shiftDay(1); }
 });
 
+$('#f12').addEventListener('click', function(){ h12 = true; save(); render(); });
+$('#f24').addEventListener('click', function(){ h12 = false; save(); render(); });
 $('#prev').addEventListener('click', function(){ live = false; shiftDay(-1); });
 $('#next').addEventListener('click', function(){ live = false; shiftDay(1); });
 dateEl.addEventListener('change', function(){
