@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>B* Time Zone Tool</title>
+<title>Time Zone Tool</title>
 <meta name="claude:search" content="A dark, glassy world clock and time zone planner. Add cities, then slide a highlighted hour along a 24-hour timeline to compare local times, with day, dusk and night colours and a live current-time marker. Similar to a meeting planner or world clock converter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -407,6 +407,9 @@ var OVR = {
 var MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 var MONT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var HOUR = 3600000;
+/* skew = (time-server clock) minus (this device's clock), in ms. Zero until a sync succeeds. */
+var skew = 0;
+function nowMs(){ return Date.now() + skew; }
 var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 /* ---------- time helpers ---------- */
@@ -484,7 +487,7 @@ var CITY_ORDER = [
   'Tokyo|Asia/Tokyo'
 ];
 var cities = [], homeId = '', h12 = true, animate = true;
-var viewYMD, sel, minOff = 0, live = true, dragging = false;
+var viewYMD, sel, minOff = 0, live = true, dragging = false, lastPick = 0;
 
 function byId(id){ return ALL.find(function(x){ return x.id === id; }); }
 function load(){
@@ -519,8 +522,9 @@ function start(){ return dayStart(home().tz, viewYMD); }
 function idxOf(){ var i = Math.floor((sel - start()) / HOUR); return Math.min(23, Math.max(0, i)); }
 function calcMinOff(){ return (((sel - start()) % HOUR) + HOUR) % HOUR; }
 
-function setIdx(i){ live = false; sel = start() + i * HOUR + minOff; render(); }
+function setIdx(i){ live = false; lastPick = Date.now(); sel = start() + i * HOUR + minOff; render(); }
 function setDate(ymd){
+  lastPick = Date.now();
   var i = idxOf(); viewYMD = ymd; sel = start() + i * HOUR + minOff; render();
 }
 function shiftDay(n){
@@ -528,7 +532,7 @@ function shiftDay(n){
   setDate([d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]);
 }
 function goNow(){
-  live = true; sel = Date.now(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff(); render();
+  live = true; sel = nowMs(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff(); render();
 }
 function setHome(id){
   if(id === homeId){ return; }
@@ -612,7 +616,7 @@ function rowHTML(c, h, s, n){
 
 function updateNow(){
   var line = $('#nowline');
-  var n = Date.now(), s = start(), f = (n - s) / (24 * HOUR);
+  var n = nowMs(), s = start(), f = (n - s) / (24 * HOUR);
   if(f < 0 || f >= 1){ line.hidden = true; return; }
   line.hidden = false;
   line.style.setProperty('--f', f);
@@ -786,7 +790,7 @@ function renderList(){
   }).slice(0, 8);
   act = (t && cur.length) ? 0 : -1;
   if(!cur.length){ listEl.innerHTML = '<li class="none">No matching city</li>'; return; }
-  var now = Date.now();
+  var now = nowMs();
   listEl.innerHTML = cur.map(function(c, n){
     var ab = abbr(c.tz, now), off = utcLabel(offsetMin(c.tz, now));
     var tag = /^(GMT|UTC)[+\-\u2212]/.test(ab) ? off : ab + ' \u00b7 ' + off;
@@ -816,16 +820,63 @@ listEl.addEventListener('mousedown', function(e){
   if(li){ pickCity(cur[+li.getAttribute('data-n')]); }
 });
 
+/* ---------- internet time sync ---------- */
+function parseIso(t){ return Date.parse(String(t).replace(/(\.\d{3})\d+/, '$1')); }
+function applySkew(){
+  if(live){ sel = nowMs(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff(); render(); }
+  else { updateNow(); }
+}
+function syncTime(){
+  var sources = [
+    { url: 'https://worldtimeapi.org/api/timezone/Etc/UTC', kind: 'json' },
+    { url: (function(){ var u = location.href.split('#')[0]; return u + (u.indexOf('?') === -1 ? '?' : '&') + '_t=' + Date.now(); })(), kind: 'head' }
+  ];
+  var i = 0;
+  (function next(){
+    if(i >= sources.length){ return; }
+    var src = sources[i++];
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function(){ if(ctl){ ctl.abort(); } }, 4000);
+    var t0 = Date.now();
+    var opts = { cache: 'no-store' };
+    if(ctl){ opts.signal = ctl.signal; }
+    if(src.kind === 'head'){ opts.method = 'HEAD'; }
+    fetch(src.url, opts).then(function(r){
+      var t1 = Date.now();
+      clearTimeout(timer);
+      if(src.kind === 'json'){
+        return r.json().then(function(j){ return { ms: parseIso(j.utc_datetime), t1: t1 }; });
+      }
+      var d = r.headers.get('Date');
+      if(!d){ throw new Error('no date header'); }
+      var age = parseInt(r.headers.get('Age'), 10) || 0;
+      return { ms: Date.parse(d) + age * 1000 + 500, t1: t1 };
+    }).then(function(o){
+      if(!isFinite(o.ms)){ throw new Error('bad time'); }
+      skew = o.ms + (o.t1 - t0) / 2 - o.t1;
+      applySkew();
+    }).catch(function(){ clearTimeout(timer); next(); });
+  })();
+}
+
 /* ---------- start ---------- */
 load();
-sel = Date.now();
+sel = nowMs();
 viewYMD = ymdOf(home().tz, sel);
 minOff = calcMinOff();
 render();
-setInterval(function(){
-  if(live){ sel = Date.now(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff(); render(); }
+function tick(){
+  if(!live && Date.now() - lastPick > 120000){ goNow(); }
+  else if(live){ sel = nowMs(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff(); render(); }
   else { updateNow(); }
-}, 20000);
+}
+function scheduleTick(){
+  setTimeout(function(){ tick(); scheduleTick(); }, 60000 - (nowMs() % 60000) + 40);
+}
+scheduleTick();
+document.addEventListener('visibilitychange', function(){ if(!document.hidden){ tick(); } });
+syncTime();
+setInterval(syncTime, 600000);
 })();
 </script>
 </body>
