@@ -302,6 +302,16 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 .results .rn b{ font-size: 1rem; }
 .results .rt b{ font-family: var(--mono); font-size: 0.8125rem; font-weight: 700; color: var(--accent-2); white-space: nowrap; }
 .results small{ color: var(--muted); font-size: 0.8125rem; line-height: 1.3; }
+.cell.wk.day{ background: linear-gradient(180deg, #ffc9a4, #f6b48a); color: #4a2712; }
+.cell.wk.night{ background: #7a4f3e; color: #ffd9c2; }
+.daylbl{
+  display: inline-flex; align-items: center; justify-content: center; min-width: 8.5rem; height: 2.625rem; padding: 0 0.875rem;
+  margin-left: -0.0625rem; border: 0.0625rem solid var(--line); background: var(--ctl-bg); font-weight: 800; font-size: 1.0625rem; white-space: nowrap;
+}
+@media (max-width: 720px){ .daylbl{ flex: none; min-width: 7.5rem; } }
+.legend-br{ justify-content: flex-end; margin-top: 1.25rem; font-size: 1rem; }
+.legend-br i{ width: 1.125rem; height: 1.125rem; border: 0.0625rem solid rgba(255,255,255,.28); }
+@media (max-width: 720px){ .legend-br{ justify-content: flex-start; } }
 </style>
 </head>
 <body>
@@ -319,6 +329,7 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
     </div>
       <div class="group" role="group" aria-label="Date">
       <button class="ctl step" id="prev" type="button" aria-label="Previous day">‹</button>
+      <span class="daylbl" id="dayName" aria-live="polite"></span>
       <input type="date" id="date" aria-label="Date in the home city">
       <button class="ctl step" id="next" type="button" aria-label="Next day">›</button>
     </div>
@@ -334,6 +345,12 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
         <div class="sel" id="sel"></div>
       </div>
     </div>
+  </div>
+
+  <div class="legend legend-br" aria-label="Colour key">
+    <span><i style="background:linear-gradient(180deg,#62bde6,var(--day))"></i>Day</span>
+    <span><i style="background:var(--night)"></i>Night</span>
+    <span><i style="background:linear-gradient(180deg,#ffc9a4,#f6b48a)"></i>Weekend</span>
   </div>
 </div>
 
@@ -382,6 +399,7 @@ var OVR = {
 var MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 var MONT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var HOUR = 3600000;
+var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 /* ---------- time helpers ---------- */
 var fmtCache = new Map();
@@ -557,7 +575,7 @@ function stripHTML(c, s){
       var n, u;
       if(h12){ n = (q.h % 12 || 12) + (q.mi ? ':' + pad(q.mi) : ''); u = q.h < 12 ? 'am' : 'pm'; }
       else { n = pad(q.h) + (q.mi ? ':' + pad(q.mi) : ''); u = '\u00a0'; }
-      out += '<div class="cell ' + kindOf(q.h) + '" title="' + title + '"><span class="n' + (n.length > 2 ? ' long' : '') + '">' + n + '</span><span class="u">' + u + '</span></div>';
+      out += '<div class="cell ' + kindOf(q.h) + ((q.wd === 'Sat' || q.wd === 'Sun') ? ' wk' : '') + '" title="' + title + '"><span class="n' + (n.length > 2 ? ' long' : '') + '">' + n + '</span><span class="u">' + u + '</span></div>';
     }
     prev = q;
   }
@@ -595,6 +613,7 @@ function render(){
   if(dragging){ return; }
   var h = home(), s = start(), i = idxOf();
   dateEl.value = String(viewYMD[0]).padStart(4, '0') + '-' + pad(viewYMD[1]) + '-' + pad(viewYMD[2]);
+  $('#dayName').textContent = DAYS[new Date(Date.UTC(viewYMD[0], viewYMD[1] - 1, viewYMD[2])).getUTCDay()];
   rowsEl.innerHTML = cities.map(function(c, n){ return rowHTML(c, h, s, n); }).join('');
   animate = false;
   selEl.style.setProperty('--i', i);
