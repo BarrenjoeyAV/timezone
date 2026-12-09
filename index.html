@@ -8,17 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<script>
-/* Size the page from the physical screen, not the window, so the browser's zoom controls (Ctrl and +/-) still work. */
-(function(){
-  try{
-    if(!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches){ return; }
-    var sw = Math.max(screen.width, screen.height), sh = Math.min(screen.width, screen.height);
-    var px = Math.max(11, Math.min(100, Math.min(sw * 0.008333, sh * 0.0145)));
-    document.documentElement.style.fontSize = px.toFixed(2) + 'px';
-  }catch(e){}
-})();
-</script>
 <style>
 :root{
   color-scheme: dark;
@@ -59,7 +48,7 @@
   --ui: Manrope, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-html{ scroll-padding-top: env(safe-area-inset-top, 0px); background: var(--bg); font-size: 16px; }
+html{ scroll-padding-top: env(safe-area-inset-top, 0px); background: var(--bg); font-size: clamp(11px, min(0.8333vw, 1.45vh), 100px); }
 *{ box-sizing: border-box; }
 body{
   margin: 0; color: var(--text); font: 0.875rem/1.4 var(--ui);
