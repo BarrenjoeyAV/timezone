@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Time Zone Tool</title>
+<title>Time zone calculator</title>
 <meta name="claude:search" content="A dark, glassy world clock and time zone planner. Add cities, then slide a highlighted hour along a 24-hour timeline to compare local times, with day, dusk and night colours and a live current-time marker. Similar to a meeting planner or world clock converter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -240,8 +240,8 @@ input[type="date"]{
 }
 
 h1.mark{ background: none; line-height: 0; margin: 0; }
-.brandlogo{ display: block; margin-left: 1.25rem; height: 5.5rem; width: auto; max-width: 100%; }
-@media (max-width: 720px){ .brandlogo{ height: 3.5rem; } }
+.brandlogo{ display: block; margin-left: 1.25rem; height: 4.95rem; width: auto; max-width: 100%; }
+@media (max-width: 720px){ .brandlogo{ height: 3.15rem; } }
 
 .wxr{ margin-top: 0.1875rem; line-height: 0; }
 .tzr{ margin-top: 0.3125rem; }
@@ -314,6 +314,22 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 .legend-br{ justify-content: flex-end; margin: 0; font-size: 1rem; }
 .legend-br i{ width: 1.125rem; height: 1.125rem; border: 0.0625rem solid rgba(255,255,255,.28); }
 @media (max-width: 720px){ .legend-br{ justify-content: flex-start; } }
+.bbleft{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.share{ gap: 0.5rem; font-weight: 700; border-radius: 0.6875rem; }
+.share svg{ width: 1.125rem; height: 1.125rem; }
+.sharebox{
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  width: min(36rem, 94vw); padding: 0.875rem 1rem; background: #12172f; border: 0.0625rem solid var(--line);
+  border-radius: 1rem; box-shadow: 0 1rem 3rem rgba(0,0,0,.6);
+}
+.sharebox[hidden]{ display: none; }
+.sharemsg{ font-weight: 700; margin-bottom: 0.625rem; }
+.sharerow{ display: flex; gap: 0.625rem; }
+.sharerow input{
+  flex: 1; min-width: 0; height: 2.625rem; padding: 0 0.75rem; border: 0.0625rem solid var(--line); border-radius: 0.6875rem;
+  background: var(--ctl-bg); font-family: var(--mono); font-size: 0.8125rem;
+}
+.sharerow .ctl{ height: 2.625rem; }
 </style>
 </head>
 <body>
@@ -350,15 +366,29 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
   </div>
 
   <div class="bottombar">
-    <div class="group" role="group" aria-label="Clock format">
-      <button class="ctl" id="f12" type="button" aria-pressed="true">12-hour</button>
-      <button class="ctl" id="f24" type="button" aria-pressed="false">24-hour</button>
+    <div class="bbleft">
+      <div class="group" role="group" aria-label="Clock format">
+        <button class="ctl" id="f12" type="button" aria-pressed="true">12-hour</button>
+        <button class="ctl" id="f24" type="button" aria-pressed="false">24-hour</button>
+      </div>
+      <button class="ctl share" id="share" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+        Share
+      </button>
     </div>
     <div class="legend legend-br" aria-label="Colour key">
     <span><i style="background:linear-gradient(180deg,#62bde6,var(--day))"></i>Day</span>
     <span><i style="background:var(--night)"></i>Night</span>
     <span><i style="background:linear-gradient(180deg,#ffc9a4,#f6b48a)"></i>Weekend</span>
   </div>
+  </div>
+</div>
+
+<div class="sharebox" id="sharebox" role="dialog" aria-label="Share link" hidden>
+  <div class="sharemsg" id="sharemsg"></div>
+  <div class="sharerow">
+    <input type="text" id="shareurl" readonly aria-label="Share link">
+    <button class="ctl" id="shareclose" type="button">Close</button>
   </div>
 </div>
 
@@ -487,7 +517,7 @@ var CITY_ORDER = [
   'Tokyo|Asia/Tokyo'
 ];
 var cities = [], homeId = '', h12 = true, animate = true;
-var viewYMD, sel, minOff = 0, live = true, dragging = false, lastPick = 0;
+var viewYMD, sel, minOff = 0, live = true, dragging = false, lastPick = 0, pinned = false;
 
 function byId(id){ return ALL.find(function(x){ return x.id === id; }); }
 function load(){
@@ -522,9 +552,9 @@ function start(){ return dayStart(home().tz, viewYMD); }
 function idxOf(){ var i = Math.floor((sel - start()) / HOUR); return Math.min(23, Math.max(0, i)); }
 function calcMinOff(){ return (((sel - start()) % HOUR) + HOUR) % HOUR; }
 
-function setIdx(i){ live = false; lastPick = Date.now(); sel = start() + i * HOUR + minOff; render(); }
+function setIdx(i){ live = false; pinned = false; lastPick = Date.now(); sel = start() + i * HOUR + minOff; render(); }
 function setDate(ymd){
-  lastPick = Date.now();
+  pinned = false; lastPick = Date.now();
   var i = idxOf(); viewYMD = ymd; sel = start() + i * HOUR + minOff; render();
 }
 function shiftDay(n){
@@ -859,14 +889,97 @@ function syncTime(){
   })();
 }
 
+/* ---------- share this exact view ---------- */
+function b64u(str){
+  var bytes = new TextEncoder().encode(str), bin = '';
+  for(var i = 0; i < bytes.length; i++){ bin += String.fromCharCode(bytes[i]); }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function fromB64u(t){
+  t = t.replace(/-/g, '+').replace(/_/g, '/');
+  while(t.length % 4){ t += '='; }
+  var bin = atob(t), bytes = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++){ bytes[i] = bin.charCodeAt(i); }
+  return new TextDecoder().decode(bytes);
+}
+function buildShareUrl(){
+  var o = { c: cities.map(function(c){ return c.id; }), h: homeId, f: h12 ? 12 : 24 };
+  if(!live){ o.d = viewYMD[0] + '-' + pad(viewYMD[1]) + '-' + pad(viewYMD[2]); o.i = idxOf(); }
+  return location.href.split('#')[0] + '#' + b64u(JSON.stringify(o));
+}
+function applyHash(){
+  var t = location.hash.replace(/^#/, '');
+  if(!t){ return false; }
+  var o;
+  try{ o = JSON.parse(fromB64u(t)); }catch(e){ return false; }
+  if(!o || !Array.isArray(o.c)){ return false; }
+  var list = [];
+  o.c.forEach(function(id){
+    var c = byId(id);
+    if(c && !list.some(function(x){ return x.id === id; })){ list.push(c); }
+  });
+  if(!list.length){ return false; }
+  cities = list;
+  homeId = list.some(function(c){ return c.id === o.h; }) ? o.h : list[0].id;
+  if(o.f === 12 || o.f === 24){ h12 = o.f === 12; }
+  live = true; pinned = false;
+  sel = nowMs(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff();
+  if(typeof o.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.d) && Number.isInteger(o.i) && o.i >= 0 && o.i <= 23){
+    live = false; pinned = true; lastPick = Date.now();
+    viewYMD = o.d.split('-').map(Number);
+    sel = start() + o.i * HOUR + minOff;
+  }
+  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+  return true;
+}
+var shareTimer = 0;
+function showShare(url, copied){
+  var box = $('#sharebox'), inp = $('#shareurl');
+  inp.value = url;
+  $('#sharemsg').textContent = copied
+    ? 'Link copied. Anyone who opens it sees these cities in this order' + (live ? '.' : ', at this date and hour.')
+    : 'Copy this link to share this view.';
+  box.hidden = false;
+  clearTimeout(shareTimer);
+  if(copied){ shareTimer = setTimeout(function(){ box.hidden = true; }, 7000); }
+  else { inp.focus(); inp.select(); }
+}
+function legacyCopy(text){
+  try{
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e){ return false; }
+}
+$('#share').addEventListener('click', function(){
+  var url = buildShareUrl();
+  if(navigator.share && window.matchMedia && window.matchMedia('(pointer: coarse)').matches){
+    navigator.share({ title: 'Time zone calculator', url: url }).catch(function(){});
+    return;
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(function(){ showShare(url, true); }, function(){ showShare(url, legacyCopy(url)); });
+  }else{
+    showShare(url, legacyCopy(url));
+  }
+});
+$('#shareclose').addEventListener('click', function(){ $('#sharebox').hidden = true; });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ $('#sharebox').hidden = true; } });
+window.addEventListener('hashchange', function(){ if(applyHash()){ animate = true; render(); } });
+
 /* ---------- start ---------- */
 load();
-sel = nowMs();
-viewYMD = ymdOf(home().tz, sel);
-minOff = calcMinOff();
+if(!applyHash()){
+  sel = nowMs();
+  viewYMD = ymdOf(home().tz, sel);
+  minOff = calcMinOff();
+}
 render();
 function tick(){
-  if(!live && Date.now() - lastPick > 120000){ goNow(); }
+  if(!live && !pinned && Date.now() - lastPick > 120000){ goNow(); }
   else if(live){ sel = nowMs(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff(); render(); }
   else { updateNow(); }
 }
