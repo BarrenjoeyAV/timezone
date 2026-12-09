@@ -334,6 +334,14 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 @media (max-width: 720px){ .toprow{ width: 100%; justify-content: flex-start; } }
 .bottombar .share{ height: 3.5rem; padding: 0 1.75rem; font-size: 1.25rem; gap: 0.75rem; border-radius: 0.875rem; }
 .bottombar .share svg{ width: 1.5rem; height: 1.5rem; }
+.top input[type="date"]::-webkit-calendar-picker-indicator{
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 1.25rem; height: 1.25rem; padding: 0; opacity: 1; transform: none;
+}
+.top input[type="date"]{ width: auto; min-width: 0; padding: 0 0.625rem; }
+.top input[type="date"]::-webkit-datetime-edit{ flex: none; padding: 0; }
+.top input[type="date"]::-webkit-datetime-edit-fields-wrapper{ padding: 0; }
+.top input[type="date"]::-webkit-calendar-picker-indicator{ margin-left: 0.125rem; margin-right: 0; }
 </style>
 </head>
 <body>
@@ -507,7 +515,7 @@ function fmtDiff(min){
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
 function norm(s){ return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-function kindOf(h){ return (h >= 22 || h < 6) ? 'night' : 'day'; }
+function kindOf(h){ return (h >= 20 || h < 7) ? 'night' : 'day'; }
 
 /* ---------- state ---------- */
 /* Default cities. Home is the first entry. Each visitor's own changes (added or removed
