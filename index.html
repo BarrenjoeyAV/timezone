@@ -108,7 +108,7 @@ input[type="date"]{
 /* board */
 .scroller{ overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-color: rgba(255,255,255,.2) transparent; }
 .board{
-  position: relative; user-select: none; -webkit-user-select: none; padding: 0.5rem 0;
+  position: relative; user-select: none; -webkit-user-select: none; padding: 1.0625rem 0;
   min-width: calc(var(--info) + var(--pad-r) + 24 * var(--cell-min));
 }
 #rows{ display: flex; flex-direction: column; gap: 0.625rem; }
@@ -196,9 +196,9 @@ input[type="date"]{
   position: absolute; top: 0; bottom: 0; left: var(--info); right: var(--pad-r); z-index: 2;
   cursor: pointer; outline: none;
 }
-.layer:focus-visible .sel{ outline: 3px solid var(--accent-2); outline-offset: 3px; }
+.layer:focus-visible .sel{ outline: none; }
 .nowline{
-  position: absolute; top: 0.5rem; bottom: 0.5rem; width: 0.125rem; margin-left: -0.0625rem; left: calc(var(--f) * 100%);
+  position: absolute; top: 1.0625rem; bottom: 1.0625rem; width: 0.125rem; margin-left: -0.0625rem; left: calc(var(--f) * 100%);
   background: var(--now); pointer-events: none; border-radius: 0.125rem; box-shadow: 0 0 0.625rem var(--now);
 }
 .nowline::before{
@@ -275,16 +275,33 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 .results li.none{ color: var(--muted); cursor: default; }
 @media (max-width: 720px){ .adder{ display: block; } .adder input[type="text"]{ width: 100%; } .results{ width: 100%; } }
 .sel{
-  position: absolute; top: 0.1875rem; bottom: 0.1875rem; width: calc(100% / 24); left: calc(var(--i) * 100% / 24);
+  position: absolute; top: 0.75rem; bottom: 0.75rem; left: calc(var(--s, 0) * 100% / 48); width: calc(var(--n, 2) * 100% / 48);
   border: 0.125rem solid var(--sel-border); border-radius: 0.75rem; background: var(--sel-bg); pointer-events: none;
   box-shadow: 0 0 0 0.1875rem rgba(139,123,255,.28), 0 0 0.875rem rgba(139,123,255,.5);
-  transition: left .14s cubic-bezier(.2,.8,.2,1);
+  transition: left .12s cubic-bezier(.2,.8,.2,1), width .12s cubic-bezier(.2,.8,.2,1);
 }
+.hdl{ position: absolute; top: 0; bottom: 0; width: 1.25rem; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+.hdl.hl{ left: -0.75rem; }
+.hdl.hr{ right: -0.75rem; }
+.hdl::after{
+  content: ""; position: absolute; left: 50%; top: 50%; width: 0.375rem; height: 2.5rem; transform: translate(-50%, -50%);
+  border-radius: 0.25rem; background: var(--sel-border); box-shadow: 0 0 0.5rem rgba(139,123,255,.85);
+}
+@media (pointer: coarse){ .hdl{ width: 2rem; } .hdl.hl{ left: -1.25rem; } .hdl.hr{ right: -1.25rem; } }
+.sellbl{
+  position: absolute; left: 50%; bottom: calc(100% - 0.75rem); transform: translateX(-50%); padding: 0.1875rem 0.75rem; line-height: 1.2;
+  border-radius: 62rem; background: #ffffff; color: #0b1020; font-weight: 600; font-size: 0.875rem; white-space: nowrap;
+  pointer-events: none; box-shadow: 0 0.25rem 1rem rgba(0,0,0,.45);
+}
+.sellbl b{ font-weight: 800; color: #5b3df0; }
+.sellbl.bot{ bottom: auto; top: calc(100% - 0.75rem); }
+.sellbl.al{ left: -0.125rem; transform: none; }
+.sellbl.ar{ left: auto; right: -0.125rem; transform: none; }
 @media (prefers-reduced-motion: reduce){ .sel{ transition: none; } }
 
 .ghost{
-  position: absolute; top: 0.1875rem; bottom: 0.1875rem; width: calc(100% / 24); left: calc(var(--g) * 100% / 24);
-  border: 0.09375rem dashed rgba(255,255,255,.4); border-radius: 0.75rem; pointer-events: none; display: none;
+  position: absolute; top: 0.75rem; bottom: 0.75rem; width: calc(100% / 48); left: calc(var(--g) * 100% / 48);
+  border: 0.09375rem dashed rgba(255,255,255,.4); border-radius: 0.5rem; pointer-events: none; display: none;
 }
 .layer.hovering .ghost{ display: block; }
 .top .group .ctl, .top input[type="date"]{ height: 2.625rem; }
@@ -343,6 +360,23 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 .top input[type="date"]::-webkit-datetime-edit-fields-wrapper{ padding: 0; }
 .top input[type="date"]::-webkit-calendar-picker-indicator{ margin-left: 0.125rem; margin-right: 0; }
 .row.hopping{ position: relative; z-index: 25; box-shadow: 0 1rem 2.5rem rgba(0,0,0,.5), 0 0 0 1px rgba(139,123,255,.7); }
+.top .nowbtn{ height: 2.625rem; padding: 0 1.25rem; font-weight: 800; border-radius: 0.75rem; }
+.exportbox{
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  width: min(42rem, 94vw); padding: 1rem 1.125rem; background: #12172f; border: 0.0625rem solid var(--line);
+  border-radius: 1rem; box-shadow: 0 1rem 3rem rgba(0,0,0,.6);
+}
+.exportbox[hidden]{ display: none; }
+.exporttitle{ font-weight: 800; font-size: 1.0625rem; margin-bottom: 0.625rem; }
+.exportnone{ color: #b8c0e0; margin-bottom: 0.75rem; }
+.exportnone[hidden], #exporttext[hidden]{ display: none; }
+#exporttext{
+  width: 100%; padding: 0.75rem; border: 0.0625rem solid var(--line); border-radius: 0.6875rem; background: var(--ctl-bg);
+  color: var(--text); font-family: var(--mono); font-size: 0.8125rem; line-height: 1.5; resize: vertical; white-space: pre; overflow: auto;
+}
+.exportbtns{ display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 0.75rem; }
+.exportbtns .ctl{ height: 2.625rem; }
+.exportbtns[hidden]{ display: none; }
 </style>
 </head>
 <body>
@@ -359,6 +393,7 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
       <ul class="results" id="results" role="listbox" hidden></ul>
     </div>
       <div class="toprow">
+        <button class="ctl nowbtn" id="now" type="button" aria-pressed="true" title="Return to the current time">Now</button>
         <div class="group" role="group" aria-label="Clock format">
         <button class="ctl" id="f12" type="button" aria-pressed="true">12-hour</button>
         <button class="ctl" id="f24" type="button" aria-pressed="false">24-hour</button>
@@ -376,10 +411,15 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
   <div class="scroller">
     <div class="board" id="board">
       <div id="rows"></div>
-      <div class="layer" id="layer" tabindex="0" role="slider" aria-label="Selected hour" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0">
+      <div class="layer" id="layer" tabindex="0" role="slider" aria-label="Selected time range" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0">
         <div class="nowline" id="nowline" hidden></div>
         <div class="ghost" id="ghost"></div>
-        <div class="sel" id="sel"></div>
+        <div class="sel" id="sel">
+          <span class="hdl hl" id="hl" aria-hidden="true"></span>
+          <span class="hdl hr" id="hr" aria-hidden="true"></span>
+          <span class="sellbl" id="sellbl"></span>
+          <span class="sellbl bot" id="sellbl2"></span>
+        </div>
       </div>
     </div>
   </div>
@@ -390,12 +430,27 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
         Share this view
       </button>
+      <button class="ctl share" id="export" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v5M9.5 15.5 12 18l2.5-2.5"/></svg>
+        Export times
+      </button>
     </div>
     <div class="legend legend-br" aria-label="Colour key">
     <span><i style="background:linear-gradient(180deg,#62bde6,var(--day))"></i>Day</span>
     <span><i style="background:var(--night)"></i>Night</span>
     <span><i style="background:linear-gradient(180deg,#ffc9a4,#f6b48a)"></i>Weekend</span>
   </div>
+  </div>
+</div>
+
+<div class="exportbox" id="exportbox" role="dialog" aria-label="Export meeting times" hidden>
+  <div class="exporttitle">Meeting times for your invite</div>
+  <div class="exportnone" id="exportnone" hidden>Drag across the timeline to select a time range first, then press Export times again.</div>
+  <textarea id="exporttext" readonly rows="9" aria-label="Meeting times in each city"></textarea>
+  <div class="exportbtns">
+    <button class="ctl" id="exportcopy" type="button">Copy text</button>
+    <button class="ctl" id="exportics" type="button">Download .ics</button>
+    <button class="ctl" id="exportclose" type="button">Close</button>
   </div>
 </div>
 
@@ -452,6 +507,7 @@ var OVR = {
 var MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 var MONT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var HOUR = 3600000;
+var HALF = HOUR / 2;
 /* skew = (time-server clock) minus (this device's clock), in ms. Zero until a sync succeeds. */
 var skew = 0;
 function nowMs(){ return Date.now() + skew; }
@@ -532,7 +588,7 @@ var CITY_ORDER = [
   'Tokyo|Asia/Tokyo'
 ];
 var cities = [], homeId = '', h12 = true, animate = true;
-var viewYMD, sel, minOff = 0, live = true, dragging = false, lastPick = 0, pinned = false;
+var viewYMD, sel, minOff = 0, live = true, dragging = false, lastPick = 0, pinned = false, dur = 2, boxOn = false;
 
 function byId(id){ return ALL.find(function(x){ return x.id === id; }); }
 function load(){
@@ -567,17 +623,27 @@ function start(){ return dayStart(home().tz, viewYMD); }
 function idxOf(){ var i = Math.floor((sel - start()) / HOUR); return Math.min(23, Math.max(0, i)); }
 function calcMinOff(){ return (((sel - start()) % HOUR) + HOUR) % HOUR; }
 
-function setIdx(i){ live = false; pinned = false; lastPick = Date.now(); sel = start() + i * HOUR + minOff; render(); }
+function slotOf(){ return Math.min(47, Math.max(0, Math.floor((sel - start()) / HALF))); }
+function boxSlot(){ return live ? idxOf() * 2 : slotOf(); }
+function boxDur(){ return Math.max(1, Math.min(dur, 48 - boxSlot())); }
+function setRange(slot, n){
+  slot = Math.max(0, Math.min(47, slot));
+  n = Math.max(1, Math.min(n, 48 - slot));
+  if(boxOn && !live && slot === slotOf() && n === dur){ return; }
+  boxOn = true; live = false; pinned = false; lastPick = Date.now();
+  dur = n; sel = start() + slot * HALF;
+  render();
+}
 function setDate(ymd){
   pinned = false; lastPick = Date.now();
-  var i = idxOf(); viewYMD = ymd; sel = start() + i * HOUR + minOff; render();
+  var sl = boxSlot(); live = false; viewYMD = ymd; sel = start() + sl * HALF; render();
 }
 function shiftDay(n){
   var d = new Date(Date.UTC(viewYMD[0], viewYMD[1] - 1, viewYMD[2] + n));
   setDate([d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]);
 }
 function goNow(){
-  live = true; sel = nowMs(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff(); render();
+  live = true; pinned = false; boxOn = false; dur = 2; sel = nowMs(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff(); render();
 }
 function setHome(id){
   if(id === homeId){ return; }
@@ -697,16 +763,28 @@ function render(){
   if(dragging){ return; }
   var h = home(), s = start(), i = idxOf();
   dateEl.value = String(viewYMD[0]).padStart(4, '0') + '-' + pad(viewYMD[1]) + '-' + pad(viewYMD[2]);
+  $('#now').setAttribute('aria-pressed', String(live));
   $('#f12').setAttribute('aria-pressed', String(h12));
   $('#f24').setAttribute('aria-pressed', String(!h12));
   $('#dayName').textContent = DAYS[new Date(Date.UTC(viewYMD[0], viewYMD[1] - 1, viewYMD[2])).getUTCDay()];
   rowsEl.innerHTML = cities.map(function(c, n){ return rowHTML(c, h, s, n); }).join('');
   animate = false;
-  selEl.style.setProperty('--i', i);
+  var bs = boxSlot(), bn = boxDur(), hrs = bn / 2;
+  selEl.style.setProperty('--s', bs);
+  selEl.style.setProperty('--n', bn);
+  selEl.hidden = !boxOn;
+  var hrsTxt = (hrs % 1 ? hrs.toFixed(1) : String(hrs)) + (hrs === 1 ? ' hr' : ' hrs');
+  var pillHTML = plainTime(parts(h.tz, s + bs * HALF)) + ' \u2013 ' + plainTime(parts(h.tz, s + (bs + bn) * HALF)) + ' \u00b7 <b>' + hrsTxt + '</b>';
+  var mid = (bs + bn / 2) / 48;
+  ['#sellbl', '#sellbl2'].forEach(function(id){
+    var lbl = $(id);
+    lbl.innerHTML = pillHTML;
+    lbl.classList.toggle('al', mid < 0.12);
+    lbl.classList.toggle('ar', mid > 0.88);
+  });
   updateNow();
-  layer.setAttribute('aria-valuenow', i);
-  var hq = parts(h.tz, s + i * HOUR);
-  layer.setAttribute('aria-valuetext', plainTime(hq) + ' in ' + h.name);
+  layer.setAttribute('aria-valuenow', bs);
+  layer.setAttribute('aria-valuetext', hrs + (hrs === 1 ? ' hour' : ' hours') + ', ' + plainTime(parts(h.tz, s + bs * HALF)) + ' to ' + plainTime(parts(h.tz, s + (bs + bn) * HALF)) + ' in ' + h.name);
 }
 
 /* ---------- interaction ---------- */
@@ -719,50 +797,92 @@ rowsEl.addEventListener('click', function(e){
 });
 
 /* ---------- pick a time ---------- */
-function idxFromEvent(e){
+function slotFromX(e){
   var r = layer.getBoundingClientRect();
-  return Math.max(0, Math.min(23, Math.floor((e.clientX - r.left) / r.width * 24)));
+  return Math.max(0, Math.min(47, Math.floor((e.clientX - r.left) / r.width * 48)));
 }
-var picking = false;
+function edgeFromX(e){
+  var r = layer.getBoundingClientRect();
+  return Math.max(0, Math.min(48, Math.round((e.clientX - r.left) / r.width * 48)));
+}
+var gesture = null, hg = null, skipClick = false;
+function releaseClick(){ setTimeout(function(){ skipClick = false; }, 0); }
 layer.addEventListener('pointerdown', function(e){
-  if(e.pointerType !== 'mouse' || e.button !== 0){ return; }
-  e.preventDefault(); picking = true;
+  if(e.pointerType === 'touch' || e.button !== 0){ return; }
+  if(e.target.closest && e.target.closest('.hdl')){ return; }
+  e.preventDefault(); skipClick = true;
   try{ layer.setPointerCapture(e.pointerId); }catch(err){}
   layer.focus({ preventScroll: true });
-  setIdx(idxFromEvent(e));
+  gesture = { id: e.pointerId, anchor: slotFromX(e), moved: false };
 });
 layer.addEventListener('pointermove', function(e){
-  if(e.pointerType !== 'mouse'){ return; }
-  var i = idxFromEvent(e);
-  if(picking){ if(i !== idxOf() || live){ setIdx(i); } }
-  else { ghost.style.setProperty('--g', i); layer.classList.add('hovering'); }
+  if(e.pointerType === 'touch'){ return; }
+  var sl = slotFromX(e);
+  if(gesture && gesture.id === e.pointerId){
+    if(sl !== gesture.anchor){ gesture.moved = true; }
+    if(gesture.moved){ var lo = Math.min(gesture.anchor, sl), hi = Math.max(gesture.anchor, sl); setRange(lo, hi - lo + 1); }
+    return;
+  }
+  ghost.style.setProperty('--g', sl); layer.classList.add('hovering');
 });
-function endPick(){ picking = false; }
-layer.addEventListener('pointerup', endPick);
-layer.addEventListener('pointercancel', endPick);
+layer.addEventListener('pointerup', function(e){
+  if(gesture && gesture.id === e.pointerId){
+    if(!gesture.moved && boxOn){ setRange(Math.min(gesture.anchor, 48 - dur), dur); }
+    gesture = null; releaseClick();
+  }
+});
+layer.addEventListener('pointercancel', function(){ gesture = null; releaseClick(); });
 layer.addEventListener('pointerleave', function(){ layer.classList.remove('hovering'); });
-layer.addEventListener('click', function(e){ setIdx(idxFromEvent(e)); });
+layer.addEventListener('click', function(e){
+  if(skipClick){ skipClick = false; return; }
+  setRange(Math.min(slotFromX(e), 48 - dur), dur);
+});
+function bindHandle(el, side){
+  el.addEventListener('pointerdown', function(e){
+    if(e.button !== 0){ return; }
+    e.preventDefault(); e.stopPropagation(); skipClick = true;
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    layer.focus({ preventScroll: true });
+    hg = { id: e.pointerId };
+  });
+  el.addEventListener('pointermove', function(e){
+    if(!hg || hg.id !== e.pointerId){ return; }
+    e.stopPropagation();
+    var edge = edgeFromX(e), s0 = boxSlot(), end = s0 + boxDur();
+    if(side === 'l'){ var ns = Math.max(0, Math.min(edge, end - 1)); setRange(ns, end - ns); }
+    else { var ne = Math.max(s0 + 1, Math.min(edge, 48)); setRange(s0, ne - s0); }
+  });
+  function done(e){ if(hg && hg.id === e.pointerId){ hg = null; releaseClick(); } }
+  el.addEventListener('pointerup', done);
+  el.addEventListener('pointercancel', done);
+}
+bindHandle($('#hl'), 'l');
+bindHandle($('#hr'), 'r');
 layer.addEventListener('keydown', function(e){
-  var i = idxOf(), k = e.key;
-  if(k === 'ArrowLeft' || k === 'ArrowDown'){
+  var k = e.key, s0 = boxSlot(), n = boxDur();
+  if(k === 'ArrowDown'){ k = 'ArrowLeft'; } else if(k === 'ArrowUp'){ k = 'ArrowRight'; }
+  if(k === 'ArrowLeft' || k === 'ArrowRight'){
     e.preventDefault();
-    if(i === 0){ live = false; shiftDay(-1); setIdx(23); } else { setIdx(i - 1); }
-  }else if(k === 'ArrowRight' || k === 'ArrowUp'){
-    e.preventDefault();
-    if(i === 23){ live = false; shiftDay(1); setIdx(0); } else { setIdx(i + 1); }
-  }else if(k === 'Home'){ e.preventDefault(); setIdx(0); }
-  else if(k === 'End'){ e.preventDefault(); setIdx(23); }
-  else if(k === 'PageUp'){ e.preventDefault(); live = false; shiftDay(-1); }
-  else if(k === 'PageDown'){ e.preventDefault(); live = false; shiftDay(1); }
+    var d = k === 'ArrowLeft' ? -1 : 1;
+    if(e.shiftKey){ setRange(s0, n + d); }
+    else if(s0 + d < 0){ shiftDay(-1); setRange(48 - n, n); }
+    else if(s0 + d + n > 48){ shiftDay(1); setRange(0, n); }
+    else { setRange(s0 + d, n); }
+  }
+  else if(k === 'Home'){ e.preventDefault(); setRange(0, n); }
+  else if(k === 'End'){ e.preventDefault(); setRange(48 - n, n); }
+  else if(k === 'PageUp'){ e.preventDefault(); shiftDay(-1); }
+  else if(k === 'PageDown'){ e.preventDefault(); shiftDay(1); }
 });
 
 $('#f12').addEventListener('click', function(){ h12 = true; save(); render(); });
 $('#f24').addEventListener('click', function(){ h12 = false; save(); render(); });
-$('#prev').addEventListener('click', function(){ live = false; shiftDay(-1); });
-$('#next').addEventListener('click', function(){ live = false; shiftDay(1); });
+$('#now').addEventListener('click', goNow);
+$('#prev').addEventListener('click', function(){ shiftDay(-1); });
+$('#next').addEventListener('click', function(){ shiftDay(1); });
 dateEl.addEventListener('change', function(){
   var v = dateEl.value.split('-').map(Number);
-  if(v.length === 3 && v.every(function(n){ return n > 0; })){ live = false; setDate(v); }
+  if(v.length === 3 && v.every(function(n){ return n > 0; })){ setDate(v); }
 });
 
 /* ---------- reorder (drag a city card by its left panel) ---------- */
@@ -945,7 +1065,7 @@ function fromB64u(t){
 }
 function buildShareUrl(){
   var o = { c: cities.map(function(c){ return c.id; }), h: homeId, f: h12 ? 12 : 24 };
-  if(!live){ o.d = viewYMD[0] + '-' + pad(viewYMD[1]) + '-' + pad(viewYMD[2]); o.i = idxOf(); }
+  if(boxOn){ o.n = boxDur(); o.d = viewYMD[0] + '-' + pad(viewYMD[1]) + '-' + pad(viewYMD[2]); o.s = boxSlot(); }
   return location.href.split('#')[0] + '#' + b64u(JSON.stringify(o));
 }
 function applyHash(){
@@ -963,12 +1083,14 @@ function applyHash(){
   cities = list;
   homeId = list.some(function(c){ return c.id === o.h; }) ? o.h : list[0].id;
   if(o.f === 12 || o.f === 24){ h12 = o.f === 12; }
-  live = true; pinned = false;
+  live = true; pinned = false; boxOn = false;
   sel = nowMs(); viewYMD = ymdOf(home().tz, sel); minOff = calcMinOff();
-  if(typeof o.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.d) && Number.isInteger(o.i) && o.i >= 0 && o.i <= 23){
-    live = false; pinned = true; lastPick = Date.now();
+  if(Number.isInteger(o.n) && o.n >= 1 && o.n <= 48){ dur = o.n; }
+  var sl = Number.isInteger(o.s) ? o.s : (Number.isInteger(o.i) ? o.i * 2 : -1);
+  if(typeof o.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.d) && sl >= 0 && sl <= 47){
+    live = false; pinned = true; boxOn = true; lastPick = Date.now();
     viewYMD = o.d.split('-').map(Number);
-    sel = start() + o.i * HOUR + minOff;
+    sel = start() + sl * HALF;
   }
   try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
   return true;
@@ -996,6 +1118,7 @@ function legacyCopy(text){
   }catch(e){ return false; }
 }
 $('#share').addEventListener('click', function(){
+  $('#exportbox').hidden = true;
   var url = buildShareUrl();
   if(navigator.share && window.matchMedia && window.matchMedia('(pointer: coarse)').matches){
     navigator.share({ title: 'Time zone calculator', url: url }).catch(function(){});
@@ -1010,6 +1133,76 @@ $('#share').addEventListener('click', function(){
 $('#shareclose').addEventListener('click', function(){ $('#sharebox').hidden = true; });
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ $('#sharebox').hidden = true; } });
 window.addEventListener('hashchange', function(){ if(applyHash()){ animate = true; render(); } });
+
+/* ---------- export the selected time range ---------- */
+function rangeMs(){ var a = start() + boxSlot() * HALF; return { s: a, e: a + boxDur() * HALF }; }
+function hoursText(){ var h = boxDur() / 2; return (h % 1 ? h.toFixed(1) : String(h)) + (h === 1 ? ' hr' : ' hrs'); }
+function exportLine(c, a, b){
+  var sp = parts(c.tz, a), ep = parts(c.tz, b);
+  var ab = abbr(c.tz, a), off = utcLabel(offsetMin(c.tz, a));
+  var zone = /^(GMT|UTC)[+\-\u2212]/.test(ab) ? off : ab + ', ' + off;
+  function dstr(q){ return q.wd + ', ' + q.d + ' ' + MONT[q.m - 1] + ' ' + q.y; }
+  var same = sp.y === ep.y && sp.m === ep.m && sp.d === ep.d;
+  var when = same ? dstr(sp) + ', ' + plainTime(sp) + ' \u2013 ' + plainTime(ep)
+                  : dstr(sp) + ' ' + plainTime(sp) + ' \u2013 ' + dstr(ep) + ' ' + plainTime(ep);
+  return c.name + ' (' + zone + '): ' + when;
+}
+function exportText(){
+  var r = rangeMs();
+  return 'Proposed meeting time (' + hoursText() + ')\n\n' + cities.map(function(c){ return exportLine(c, r.s, r.e); }).join('\n');
+}
+function icsUtc(ms){ return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+function icsEscape(t){ return t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+function icsFold(line){
+  var out = [], rest = line;
+  while(rest.length > 70){ out.push(rest.slice(0, 70)); rest = ' ' + rest.slice(70); }
+  out.push(rest);
+  return out.join('\r\n');
+}
+function buildIcs(){
+  var r = rangeMs();
+  var lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Time zone calculator//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    'UID:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + '@timezone-calculator',
+    'DTSTAMP:' + icsUtc(Date.now()),
+    'DTSTART:' + icsUtc(r.s),
+    'DTEND:' + icsUtc(r.e),
+    'SUMMARY:Meeting',
+    'DESCRIPTION:' + icsEscape(exportText()),
+    'END:VEVENT', 'END:VCALENDAR'
+  ];
+  return lines.map(icsFold).join('\r\n') + '\r\n';
+}
+function openExport(){
+  $('#sharebox').hidden = true;
+  var box = $('#exportbox'), txt = $('#exporttext'), none = $('#exportnone');
+  var ok = boxOn;
+  none.hidden = ok; txt.hidden = !ok; $('.exportbtns').hidden = !ok;
+  if(ok){ txt.value = exportText(); }
+  $('#exportcopy').textContent = 'Copy text';
+  box.hidden = false;
+  if(ok){ txt.focus(); txt.select(); }
+}
+$('#export').addEventListener('click', openExport);
+$('#exportclose').addEventListener('click', function(){ $('#exportbox').hidden = true; });
+$('#exportcopy').addEventListener('click', function(){
+  var txt = $('#exporttext'), btn = $('#exportcopy');
+  function done(ok){ btn.textContent = ok ? 'Copied' : 'Press Ctrl+C to copy'; txt.focus(); txt.select(); setTimeout(function(){ btn.textContent = 'Copy text'; }, 2500); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt.value).then(function(){ done(true); }, function(){ done(legacyCopy(txt.value)); });
+  }else{ done(legacyCopy(txt.value)); }
+});
+$('#exportics').addEventListener('click', function(){
+  try{
+    var blob = new Blob([buildIcs()], { type: 'text/calendar;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'meeting.ics';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1500);
+  }catch(e){}
+});
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ $('#exportbox').hidden = true; } });
 
 /* ---------- start ---------- */
 load();
