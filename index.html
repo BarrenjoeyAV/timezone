@@ -108,14 +108,14 @@ input[type="date"]{
 /* board */
 .scroller{ overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-color: rgba(255,255,255,.2) transparent; }
 .board{
-  position: relative; user-select: none; -webkit-user-select: none; padding: 1.0625rem 0;
+  position: relative; user-select: none; -webkit-user-select: none; padding: 1.0625rem 0; overflow-x: clip;
   min-width: calc(var(--info) + var(--pad-r) + 24 * var(--cell-min));
 }
-#rows{ display: flex; flex-direction: column; gap: 0.625rem; }
+#rows{ display: flex; flex-direction: column; gap: 0.375rem; }
 .row{
   --c: var(--card);
   display: grid; grid-template-columns: var(--info) minmax(0, 1fr);
-  align-items: center; min-height: 7rem; padding-right: var(--pad-r);
+  align-items: center; min-height: 6rem; padding-right: var(--pad-r);
   background: var(--c); border: 0.0625rem solid var(--line); border-radius: 1.125rem;
 }
 .row.is-home-row{
@@ -151,7 +151,7 @@ input[type="date"]{
 .ct{ color: var(--muted); font-size: 0.8125rem; margin-top: 0.0625rem; }
 
 .when{ text-align: right; white-space: nowrap; }
-.t{ display: flex; align-items: center; justify-content: flex-end; gap: 0.5625rem; font-family: var(--mono); font-size: 1.4375rem; font-weight: 700; line-height: 1.1; letter-spacing: -.04em; }
+.t{ display: flex; align-items: center; justify-content: flex-end; gap: 0.5625rem; font-family: var(--mono); font-size: 1.5rem; font-weight: 700; line-height: 1.1; letter-spacing: -.04em; }
 .t .co{ font-size: 1rem; margin: 0 0.0625rem; position: relative; top: -0.125rem; opacity: .6; }
 .t .ap{ font-size: 0.8125rem; margin-left: 0.125rem; font-weight: 500; letter-spacing: 0; color: var(--accent-2); }
 .wx{ width: 1.25rem; height: 1.25rem; flex: none; display: inline-grid; place-items: center; }
@@ -233,7 +233,7 @@ input[type="date"]{
   .off svg{ width: 1.0625rem; height: 1.0625rem; }
   .who{ grid-area: who; }
   .when{ grid-area: when; text-align: left; }
-  .t{ justify-content: flex-start; font-size: 1.1875rem; }
+  .t{ justify-content: flex-start; font-size: 1.25rem; }
   .nm b{ font-size: 1.125rem; }
   .badge{ font-size: 0.5938rem; }
   .ct{ display: none; }
@@ -282,12 +282,12 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 }
 .hdl{ position: absolute; top: 0; bottom: 0; width: 1.25rem; pointer-events: auto; cursor: ew-resize; touch-action: none; }
 .hdl.hl{ left: -0.75rem; }
-.hdl.hr{ right: -0.75rem; }
+.hdl.hr{ right: -0.375rem; }
 .hdl::after{
   content: ""; position: absolute; left: 50%; top: 50%; width: 0.375rem; height: 2.5rem; transform: translate(-50%, -50%);
   border-radius: 0.25rem; background: var(--sel-border); box-shadow: 0 0 0.5rem rgba(139,123,255,.85);
 }
-@media (pointer: coarse){ .hdl{ width: 2rem; } .hdl.hl{ left: -1.25rem; } .hdl.hr{ right: -1.25rem; } }
+@media (pointer: coarse){ .hdl{ width: 2rem; } .hdl.hl{ left: -1.25rem; } .hdl.hr{ right: -0.375rem; } }
 .sellbl{
   position: absolute; left: 50%; bottom: calc(100% - 0.75rem); transform: translateX(-50%); padding: 0.1875rem 0.75rem; line-height: 1.2;
   border-radius: 62rem; background: #ffffff; color: #0b1020; font-weight: 600; font-size: 0.875rem; white-space: nowrap;
@@ -380,10 +380,15 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 .bbright{ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.875rem 1.25rem; }
 @media (max-width: 720px){ .bbright{ justify-content: flex-start; } }
 .t2{ font-family: var(--mono); font-size: 0.8125rem; font-weight: 700; color: var(--accent-2); line-height: 1.25; white-space: nowrap; }
-.nowline::after{ content: ""; position: absolute; top: 0; bottom: 0; left: -0.5rem; right: -0.5rem; }
+.nowline::after{ content: ""; position: absolute; top: 0; bottom: 0; left: -0.375rem; right: -0.375rem; }
+.nowline.edge::before{ left: auto; right: -0.125rem; transform: none; }
+.nowline.edge:hover::before{ transform: scale(1.1); }
 .nowline::before{ transition: transform .12s ease, filter .12s ease; }
 .nowline:hover::before, .nowline:focus-visible::before{ transform: translateX(-50%) scale(1.1); filter: brightness(1.12); }
 .nowline:focus-visible{ outline: 0.125rem solid #ffffff; outline-offset: 0.1875rem; }
+.legend-br{ flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 1.25rem; min-height: 2.625rem; padding: 0.5rem 1.125rem; border-radius: 0.75rem; background: rgba(255,255,255,.05); border: 0.0625rem solid var(--line); font-size: 1rem; }
+.legend-br span{ padding: 0; background: none; border: 0; border-radius: 0; gap: 0.5rem; }
+.legend-br i{ width: 1.125rem; height: 1.125rem; border-radius: 0.3125rem; }
 </style>
 </head>
 <body>
@@ -747,7 +752,7 @@ function stripHTML(c, s){
 function rowHTML(c, h, s, n){
   var q = parts(c.tz, sel), isHome = c.id === h.id, kind = kindOf(q.h);
   var diff = offsetMin(c.tz, sel) - offsetMin(h.tz, sel);
-  var endHTML = '<div class="t2" style="visibility:hidden" aria-hidden="true">to 00:00 AM Sun</div>';
+  var endHTML = '';
   if(boxOn){
     var qe = parts(c.tz, sel + boxDur() * HALF);
     var sameDay = qe.d === q.d && qe.m === q.m;
@@ -760,7 +765,7 @@ function rowHTML(c, h, s, n){
   return '<div class="row' + (isHome ? ' is-home-row' : '') + (animate ? ' enter' : '') + '" data-id="' + esc(c.id) + '" style="--d:' + (n * 70) + 'ms">' +
     '<div class="info">' + offBtn +
       '<div class="who"><div class="nm"><b>' + esc(c.name) + '</b></div><div class="ct">' + esc(c.country) + '</div><div class="tzr"><span class="badge">' + esc(abbr(c.tz, sel)) + '</span></div></div>' +
-      '<div class="when"><div class="t"><span>' + timeHTML(q, true) + '</span></div>' + endHTML + '<div class="dt">' + q.wd + ', ' + MONT[q.m - 1] + ' ' + q.d + '</div><div class="wxr"><span class="wx ' + kind + '">' + ICON[kind] + '</span></div></div>' +
+      '<div class="when"><div class="t"><span>' + timeHTML(q, true) + '</span></div>' + endHTML + '<div class="dt">' + q.wd + ', ' + MONT[q.m - 1] + ' ' + q.d + '</div></div>' +
       rm +
     '</div>' +
     '<div class="strip">' + stripHTML(c, s) + '</div>' +
@@ -772,6 +777,7 @@ function updateNow(){
   var n = nowMs(), s = start(), f = (n - s) / (24 * HOUR);
   if(f < 0 || f >= 1){ line.hidden = true; return; }
   line.hidden = false;
+  line.classList.toggle('edge', f > 0.97);
   line.style.setProperty('--f', f);
 }
 
