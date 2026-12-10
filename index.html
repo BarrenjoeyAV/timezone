@@ -15,7 +15,7 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 
-  --info: 20rem;
+  --info: 22rem;
   --pad-r: 0.375rem;
   --cell-min: 2.875rem;
 
@@ -128,7 +128,7 @@ input[type="date"]{
 
 .info{
   position: sticky; left: 0; z-index: 3; background: var(--c); align-self: stretch; border-radius: 1.0625rem 0 0 1.0625rem;
-  display: grid; grid-template-columns: 2.875rem minmax(0, 1fr) auto; column-gap: 0.5rem; align-items: center;
+  display: grid; grid-template-columns: 2.875rem minmax(0, 1fr) 7.5rem; column-gap: 0.5rem; align-items: center;
   padding: 0.75rem 0.75rem 0.75rem 0.75rem;
 }
 .off{
@@ -199,7 +199,7 @@ input[type="date"]{
 .layer:focus-visible .sel{ outline: none; }
 .nowline{
   position: absolute; top: 1.0625rem; bottom: 1.0625rem; width: 0.125rem; margin-left: -0.0625rem; left: calc(var(--f) * 100%);
-  background: var(--now); pointer-events: none; border-radius: 0.125rem; box-shadow: 0 0 0.625rem var(--now);
+  background: var(--now); pointer-events: auto; cursor: pointer; border-radius: 0.125rem; box-shadow: 0 0 0.625rem var(--now);
 }
 .nowline::before{
   content: "Now"; position: absolute; top: -0.0625rem; left: 50%; transform: translateX(-50%);
@@ -379,6 +379,11 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 .exportbtns[hidden]{ display: none; }
 .bbright{ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.875rem 1.25rem; }
 @media (max-width: 720px){ .bbright{ justify-content: flex-start; } }
+.t2{ font-family: var(--mono); font-size: 0.8125rem; font-weight: 700; color: var(--accent-2); line-height: 1.25; white-space: nowrap; }
+.nowline::after{ content: ""; position: absolute; top: 0; bottom: 0; left: -0.5rem; right: -0.5rem; }
+.nowline::before{ transition: transform .12s ease, filter .12s ease; }
+.nowline:hover::before, .nowline:focus-visible::before{ transform: translateX(-50%) scale(1.1); filter: brightness(1.12); }
+.nowline:focus-visible{ outline: 0.125rem solid #ffffff; outline-offset: 0.1875rem; }
 </style>
 </head>
 <body>
@@ -410,7 +415,7 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
     <div class="board" id="board">
       <div id="rows"></div>
       <div class="layer" id="layer" tabindex="0" role="slider" aria-label="Selected time range" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0">
-        <div class="nowline" id="nowline" hidden></div>
+        <div class="nowline" id="nowline" hidden role="button" tabindex="0" aria-label="Go to the current time" title="Go to the current time"></div>
         <div class="ghost" id="ghost"></div>
         <div class="sel" id="sel">
           <span class="hdl hl" id="hl" aria-hidden="true"></span>
@@ -471,6 +476,7 @@ body.drag-active{ cursor: grabbing; user-select: none; -webkit-user-select: none
 'use strict';
 
 /* ---------- data ---------- */
+/* Share links store each city by its position in this list: only ever add new cities at the END. */
 var DATA = [
   ['Townsville','Australia','Australia/Brisbane'],['Brisbane','Australia','Australia/Brisbane'],['Cairns','Australia','Australia/Brisbane'],
   ['Sydney','Australia','Australia/Sydney'],['Canberra','Australia','Australia/Sydney'],['Melbourne','Australia','Australia/Melbourne'],
@@ -741,6 +747,12 @@ function stripHTML(c, s){
 function rowHTML(c, h, s, n){
   var q = parts(c.tz, sel), isHome = c.id === h.id, kind = kindOf(q.h);
   var diff = offsetMin(c.tz, sel) - offsetMin(h.tz, sel);
+  var endHTML = '<div class="t2" style="visibility:hidden" aria-hidden="true">to 00:00 AM Sun</div>';
+  if(boxOn){
+    var qe = parts(c.tz, sel + boxDur() * HALF);
+    var sameDay = qe.d === q.d && qe.m === q.m;
+    endHTML = '<div class="t2">to ' + plainTime(qe).toUpperCase() + (sameDay ? '' : ' ' + qe.wd) + '</div>';
+  }
   var offBtn = isHome
     ? '<button class="off is-home" type="button" aria-label="' + esc(c.name) + ' is the home city" aria-pressed="true" tabindex="-1">' + HOUSE + '</button>'
     : '<button class="off" type="button" data-act="home" aria-label="Make ' + esc(c.name) + ' the home city (' + fmtDiff(diff) + ' hours from home)"><span class="txt">' + fmtDiff(diff) + '</span><span class="ico">' + HOUSE + '</span></button>';
@@ -748,7 +760,7 @@ function rowHTML(c, h, s, n){
   return '<div class="row' + (isHome ? ' is-home-row' : '') + (animate ? ' enter' : '') + '" data-id="' + esc(c.id) + '" style="--d:' + (n * 70) + 'ms">' +
     '<div class="info">' + offBtn +
       '<div class="who"><div class="nm"><b>' + esc(c.name) + '</b></div><div class="ct">' + esc(c.country) + '</div><div class="tzr"><span class="badge">' + esc(abbr(c.tz, sel)) + '</span></div></div>' +
-      '<div class="when"><div class="t"><span>' + timeHTML(q, true) + '</span></div><div class="dt">' + q.wd + ', ' + MONT[q.m - 1] + ' ' + q.d + '</div><div class="wxr"><span class="wx ' + kind + '">' + ICON[kind] + '</span></div></div>' +
+      '<div class="when"><div class="t"><span>' + timeHTML(q, true) + '</span></div>' + endHTML + '<div class="dt">' + q.wd + ', ' + MONT[q.m - 1] + ' ' + q.d + '</div><div class="wxr"><span class="wx ' + kind + '">' + ICON[kind] + '</span></div></div>' +
       rm +
     '</div>' +
     '<div class="strip">' + stripHTML(c, s) + '</div>' +
@@ -813,7 +825,7 @@ var gesture = null, hg = null, skipClick = false;
 function releaseClick(){ setTimeout(function(){ skipClick = false; }, 0); }
 layer.addEventListener('pointerdown', function(e){
   if(e.pointerType === 'touch' || e.button !== 0){ return; }
-  if(e.target.closest && e.target.closest('.hdl')){ return; }
+  if(e.target.closest && e.target.closest('.hdl, .nowline')){ return; }
   e.preventDefault(); skipClick = true;
   try{ layer.setPointerCapture(e.pointerId); }catch(err){}
   layer.focus({ preventScroll: true });
@@ -882,6 +894,12 @@ layer.addEventListener('keydown', function(e){
 $('#f12').addEventListener('click', function(){ h12 = true; save(); render(); });
 $('#f24').addEventListener('click', function(){ h12 = false; save(); render(); });
 $('#now').addEventListener('click', goNow);
+var nowMark = $('#nowline');
+nowMark.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+nowMark.addEventListener('click', function(e){ e.stopPropagation(); goNow(); });
+nowMark.addEventListener('keydown', function(e){
+  if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); goNow(); }
+});
 $('#prev').addEventListener('click', function(){ shiftDay(-1); });
 $('#next').addEventListener('click', function(){ shiftDay(1); });
 dateEl.addEventListener('change', function(){
@@ -1067,16 +1085,48 @@ function fromB64u(t){
   for(var i = 0; i < bin.length; i++){ bytes[i] = bin.charCodeAt(i); }
   return new TextDecoder().decode(bytes);
 }
+function b36(n, w){ var t = Math.max(0, n).toString(36); while(t.length < w){ t = '0' + t; } return t; }
+/* Compact link: a-<cities>-<home>-<12or24>[-<yymmdd>-<slot>-<length>]
+   Cities are 2-character codes (their position in the DATA list, so new cities must only ever be added at the end of DATA). */
 function buildShareUrl(){
-  var o = { c: cities.map(function(c){ return c.id; }), h: homeId, f: h12 ? 12 : 24 };
-  if(boxOn){ o.n = boxDur(); o.d = viewYMD[0] + '-' + pad(viewYMD[1]) + '-' + pad(viewYMD[2]); o.s = boxSlot(); }
-  return location.href.split('#')[0] + '#' + b64u(JSON.stringify(o));
+  var codes = [], hp = 0;
+  cities.forEach(function(c){
+    var i = ALL.findIndex(function(x){ return x.id === c.id; });
+    if(i < 0){ return; }
+    if(c.id === homeId){ hp = codes.length; }
+    codes.push(b36(i, 2));
+  });
+  var out = ['a', codes.join(''), b36(hp, 1), h12 ? '1' : '2'];
+  if(boxOn){
+    out.push(pad(viewYMD[0] % 100) + pad(viewYMD[1]) + pad(viewYMD[2]));
+    out.push(b36(boxSlot(), 2));
+    out.push(b36(boxDur(), 2));
+  }
+  return location.href.split('#')[0] + '#' + out.join('-');
+}
+function parseShare(t){
+  if(t.indexOf('ey') === 0){
+    try{ return JSON.parse(fromB64u(t)); }catch(e){ return null; }
+  }
+  var p = t.split('-');
+  if(p[0] !== 'a' || p.length < 4 || p[1].length % 2){ return null; }
+  var ids = [];
+  for(var i = 0; i < p[1].length; i += 2){
+    var c = ALL[parseInt(p[1].substr(i, 2), 36)];
+    if(c){ ids.push(c.id); }
+  }
+  var o = { c: ids, h: ids[parseInt(p[2], 36)], f: p[3] === '2' ? 24 : 12 };
+  if(p.length >= 7 && /^\d{6}$/.test(p[4])){
+    o.d = (2000 + parseInt(p[4].slice(0, 2), 10)) + '-' + p[4].slice(2, 4) + '-' + p[4].slice(4, 6);
+    o.s = parseInt(p[5], 36);
+    o.n = parseInt(p[6], 36);
+  }
+  return o;
 }
 function applyHash(){
   var t = location.hash.replace(/^#/, '');
   if(!t){ return false; }
-  var o;
-  try{ o = JSON.parse(fromB64u(t)); }catch(e){ return false; }
+  var o = parseShare(t);
   if(!o || !Array.isArray(o.c)){ return false; }
   var list = [];
   o.c.forEach(function(id){
